@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <meta name="referrer" content="no-referrer" />
   <meta name="fpv-rpc" content="https://script.google.com/macros/s/AKfycbx92Pp3K81e5ugf17iGhQ3BoDBrdOmTGlakj4rCiiTMIYSSPYXQfjoaPTPawhiKhQ3QHg/exec" />
-  <meta name="fpv-version" content="fbad622" />
+  <meta name="fpv-version" content="cfaee58" />
   <script>
 /* Arranque de la página estática (Fase 3, GitHub Pages: un sitio <organización>.github.io por empresa).
  * tools/construir-web.js lo inserta en dos páginas, junto con <meta name="fpv-rpc"> (la URL /exec del proyecto
@@ -292,9 +292,22 @@
       var pro = { aurora: '#F6F7FB', obsidian: '#0A0B0E', champagne: '#FAF6EE', prism: '#0B0A1F',
         cyber: '#0D0524', imperio: '#0A0806', carnaval: '#FF2E88', boreal: '#061426', volcan: '#120403', titanio: '#1C2026' }[t];
       if(pro){ d.setAttribute('data-pro', '1'); try{ var mc = document.querySelector('meta[name="theme-color"]'); if(mc) mc.setAttribute('content', pro); }catch(_e){} }
-      var lite = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+    }catch(_e){}
+  })();
+  </script>
+  <!-- ⚡ MODO LIGERO (las dos interfaces, desde el primer pintado): celulares Android de gama baja o media, ahorro de
+       datos o "reducir movimiento". Mismo diseño y colores, sin lo que un celular modesto no alcanza a dibujar fluido:
+       desenfoques de fondo, animaciones de las casillas, sombras pesadas y nada que se mueva sin parar.
+       Señales de Chrome/Samsung Internet (navigator.deviceMemory existe solo allí): 4 GB de memoria o menos, o 4
+       núcleos o menos. Safari (iPhone) no las da: el iPhone conserva la versión completa. -->
+  <script>
+  (function(){
+    try{
+      var n = navigator || {}, d = document.documentElement;
+      var lite = (n.deviceMemory && (n.deviceMemory <= 4 || (n.hardwareConcurrency && n.hardwareConcurrency <= 4))) ||
+                 (n.connection && n.connection.saveData) ||
                  (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-      if(lite) d.setAttribute('data-lite', '1');
+      if(lite){ d.setAttribute('data-lite', '1'); d.classList.add('fx-lite'); }
     }catch(_e){}
   })();
   </script>
@@ -756,6 +769,10 @@ body.bd-active #btnCancelBD {
 
 /* ⚡ Fase 4: casillas fuera de pantalla no se maquetan ni pintan (gran ahorro en celulares económicos) */
 .grid > .tile { content-visibility: auto; contain-intrinsic-size: auto 92px; }
+/* ⚡ Ventana de la cuadrícula (ver _vgColocar): huecos con el alto de las filas no dibujadas. Dentro de la ventana
+   (~50 casillas) todas se maquetan de verdad: alto exacto para los huecos y sin el costo de content-visibility. */
+.grid > .grid-hueco { grid-column: 1 / -1; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; pointer-events: none; }
+.grid.grid-ventana > .tile { content-visibility: visible; }
 .tile {
   aspect-ratio: 1 / 1.1; background: #FFF; border-radius: 16px;
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -763,6 +780,14 @@ body.bd-active #btnCancelBD {
   transition: transform 0.1s; user-select: none;
 }
 .tile:active { transform: scale(0.96); }
+/* ⚡ Pie «Ver más» (tope de pantalla, ver VER_LOTE): toma el relleno inferior de la cuadrícula para que las barras
+   fijas no lo tapen. Sin animaciones ni sombras: cero costo al desplazarse. */
+html .grid.con-mas { padding-bottom: 12px !important; }
+.grid-mas { text-align: center; padding: 8px 12px 150px; }
+html[data-ui="v2"] .grid-mas { padding-bottom: calc(var(--v2-nav-h, 64px) + 130px); }
+.grid-mas p { margin: 0 0 10px; font-size: 13px; opacity: .75; }
+.grid-mas button { min-height: 46px; padding: 0 28px; border-radius: 14px; border: 1.5px solid currentColor; background: rgba(128,128,128,.12);
+  color: inherit; font: inherit; font-weight: 700; touch-action: manipulation; }
 
 .tile.free { border-color: #E2E8F0; }
 .tile.free .num { color: var(--ink); }
@@ -1651,7 +1676,9 @@ body.view-public #btnCancelBD {
 .vs-bulb.green {
     background: #10B981;
     box-shadow: 0 0 8px #10B981;
-    animation: pulseLive 2s infinite;
+    /* ⚡ Encendido y quieto. El pulso (aunque fueran 3) volvía a empezar cada vez que se redibujaba el encabezado y
+       obligaba a repintar la página entera en cada cuadro mientras duraba: el celular quedaba ocupado y los toques
+       se atendían tarde. */
 }
 .vs-bulb.red {
     background: #EF4444;
@@ -1663,11 +1690,6 @@ body.view-public #btnCancelBD {
     text-transform: uppercase; padding-left: 8px; border-left: 1px solid #CBD5E1;
 }
 
-@keyframes pulseLive {
-    0% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.2); opacity: 0.8; box-shadow: 0 0 12px #10B981; }
-    100% { transform: scale(1); opacity: 1; }
-}
 
 /* 4. AJUSTES RESPONSIVOS (Móvil vs PC) */
 
@@ -2560,6 +2582,25 @@ body.view-public .range-filters {
   0% { transform: scale(1); }
   100% { transform: scale(1.08); box-shadow: 0 0 0 25px rgba(16, 185, 129, 0.08); }
 }
+
+/* =========================================================
+   ⚡ MODO LIGERO (html[data-lite="1"], ver el inicio de la página): celulares Android de gama baja o media.
+   Medido con la CPU 6× más lenta (tests/preview/capturas/fluidez.js): cada fotograma recalcula la visibilidad de
+   las ~1.000 casillas, así que lo que más frena es todo lo que obliga a dibujar fotogramas o a re-desenfocar:
+   - desenfoques de fondo (backdrop-filter): la pestaña COBRO, el contador y las ventanas re-desenfocaban la
+     cuadrícula en cada fotograma del desplazamiento; sin desenfoque se ve igual de claro;
+   - animaciones y transiciones de las casillas: el toque se ve al instante, sin fotogramas de más;
+   - animaciones sin fin (focos, bordes giratorios, brillos): quedan quietas.
+   Mismos colores, tema y diseño. Solo aspecto: no cambia lo que hace ningún botón.
+   ========================================================= */
+html[data-lite="1"] *, html[data-lite="1"] *::before, html[data-lite="1"] *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html[data-lite="1"] .grid > .tile, html[data-lite="1"] .grid > .tile *,
+html[data-lite="1"] .grid > .tile::before, html[data-lite="1"] .grid > .tile::after,
+html[data-lite="1"] .grid > .tile *::before, html[data-lite="1"] .grid > .tile *::after { animation: none !important; transition: none !important; }
+html[data-lite="1"] .vs-bulb.green, html[data-lite="1"] .claim-success-overlay * { animation: none !important; }
+html[data-lite="1"] :is(#login, #restricted) .l-card::before, html[data-lite="1"] #login .l-btn-primary:not(:disabled)::after { animation: none !important; }
 
 /* =========================================================
    ⌨️ TECLADO ABC/123 (contraseña y buscador)
@@ -3899,6 +3940,67 @@ html[data-lite="1"][data-ui="v2"][data-pro="1"] body::before { background: var(-
     }catch(_e){}
   };
 
+  // ⚡ SOLO EL TEMA ACTIVO. Las reglas de los otros temas (más de 1.300 en la página de GitHub Pages) no pueden
+  // aplicarse, pero el navegador las revisa igual para cada elemento en cada recálculo de estilos: con ~1.000 casillas
+  // era ~1/3 del costo de abrir el buscador o una ventana. Al saberse el tema se retiran de las hojas de estilo y, si
+  // el tema cambia, vuelven a su mismo lugar (mismo orden: la cascada no cambia). Solo se quita una regla si TODOS sus
+  // selectores exigen otro data-theme: nada visible cambia (las negaciones :not(...) no se tocan).
+  (function(){
+    var guardadas = [], podadoPara = null;
+    var RE = /\[data-theme\s*=\s*["']?([\w-]+)["']?\s*\]/g;
+    function partes(sel){ // comas de primer nivel (no las de :is(), :not() ni [atributos])
+      var out = [], prof = 0, ini = 0;
+      for(var i = 0; i < sel.length; i++){
+        var c = sel.charAt(i);
+        if(c === '(' || c === '[') prof++;
+        else if(c === ')' || c === ']') prof--;
+        else if(c === ',' && prof === 0){ out.push(sel.slice(ini, i)); ini = i + 1; }
+      }
+      out.push(sel.slice(ini));
+      return out;
+    }
+    function ajena(sel, tema){
+      if(!sel || sel.indexOf('data-theme') < 0) return false;
+      var ps = partes(sel);
+      for(var i = 0; i < ps.length; i++){
+        if(/:not\([^)]*data-theme/.test(ps[i])) return false;
+        var m, temas = []; RE.lastIndex = 0;
+        while((m = RE.exec(ps[i]))) temas.push(m[1]);
+        if(!temas.length || temas.indexOf(tema) >= 0) return false; // esta parte puede aplicarse
+      }
+      return true;
+    }
+    function podarEn(cont, tema){
+      var reglas; try{ reglas = cont.cssRules; }catch(_e){ return; }
+      if(!reglas) return;
+      for(var i = reglas.length - 1; i >= 0; i--){
+        var r = reglas[i];
+        if(r.type === 1){ if(ajena(r.selectorText, tema)){ guardadas.push({ c: cont, i: i, t: r.cssText }); cont.deleteRule(i); } }
+        else if(r.cssRules && (r.type === 4 || r.type === 12)) podarEn(r, tema); // dentro de @media y @supports
+      }
+    }
+    function devolver(){ // en orden inverso al retiro: cada regla vuelve a su posición original
+      for(var k = guardadas.length - 1; k >= 0; k--){ var g = guardadas[k]; try{ g.c.insertRule(g.t, g.i); }catch(_e){} }
+      guardadas = [];
+    }
+    function podar(){
+      var tema = d.getAttribute('data-theme') || '';
+      if(tema === podadoPara) return;
+      try{
+        devolver();
+        var hojas = document.styleSheets;
+        for(var h = 0; h < hojas.length; h++){ var n = hojas[h].ownerNode; if(n && n.tagName === 'STYLE') podarEn(hojas[h], tema); }
+        podadoPara = tema;
+      }catch(_e){}
+    }
+    window.__podarTemas = { podar: podar, retiradas: function(){ return guardadas.length; } };
+    function iniciar(){
+      podar();
+      try{ new MutationObserver(podar).observe(d, { attributes: true, attributeFilter: ['data-theme'] }); }catch(_e){}
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  })();
+
   // Botón 🎨 en la cabecera y en el inicio de sesión (solo v2).
   function ponerBotones(){
     if(!esV2()) return;
@@ -4137,7 +4239,7 @@ html[data-ui="v2"] .brand .title h1, html[data-ui="v2"] .companyline {
     var items = (S() && S().items) || [];
     if(items === conteoRef) return conteo;
     conteoRef = items; conteo = {};
-    var base = (typeof filterByQuery === 'function') ? filterByQuery(items, '') : items;
+    var base = (typeof filterByQuery === 'function') ? filterByQuery(items, '', true) : items; // sin el tope de 500 libres
     FILTROS.forEach(function(f){ conteo[f.k] = 0; });
     for(var i = 0; i < base.length; i++){ var it = base[i]; for(var j = 1; j < FILTROS.length; j++) if(FILTROS[j].k !== 'cedibles' && pasa(FILTROS[j].k, it)) conteo[FILTROS[j].k]++; }
     conteo[''] = base.length;
@@ -4185,6 +4287,7 @@ html[data-ui="v2"] .brand .title h1, html[data-ui="v2"] .companyline {
       fl.addEventListener('click', function(ev){
         var b = ev.target.closest ? ev.target.closest('button[data-f]') : null; if(!b) return;
         filtro = b.getAttribute('data-f');
+        if(window.__verReiniciar) window.__verReiniciar(); // cada filtro empieza en su primer lote
         pintarFiltros();
         if(typeof renderGrid === 'function') renderGrid();
         try{ window.scrollTo({ top: 0, behavior: 'auto' }); }catch(_e){ window.scrollTo(0, 0); }
@@ -4251,7 +4354,12 @@ html[data-ui="v2"] .brand .title h1, html[data-ui="v2"] .companyline {
     if(bd){ txt.textContent = '🎟️ Generar boletas digitales'; sub.textContent = n ? n + ' seleccionada' + (n > 1 ? 's' : '') : 'Toca tus boletas'; }
     else if(publico){ txt.textContent = '💬 Pedir por WhatsApp'; sub.textContent = n + ' boleta' + (n === 1 ? '' : 's'); }
     else { txt.textContent = '🛒 Continuar venta'; sub.textContent = n + ' boleta' + (n === 1 ? '' : 's') + ' →'; }
-    cta.classList.toggle('ver', n > 0 || bd);
+    var verCta = (n > 0 || bd);
+    if(cta.classList.contains('ver') !== verCta){
+      cta.classList.toggle('ver', verCta);
+      // 🛡️ La barra aparece/desaparece sobre las boletas de abajo: un toque que empezó antes no debe caer en ella.
+      if(typeof window.__cambioPantalla === 'function') window.__cambioPantalla();
+    }
     var bv = document.querySelector('.v2-nav [data-v2="vender"] .badge-n');
     if(bv){ bv.textContent = String(n); bv.hidden = !n; }
     var bm = document.querySelector('.v2-nav [data-v2="mas"] .badge-n');
@@ -6999,6 +7107,8 @@ html[data-ui="v2"][data-theme="titanio"] .v2-cta .cta-main { font-size: 9px; let
 .tema-card.titanio .tc-ficha { border-radius: 7px; }
 html[data-ui="v2"][data-lite="1"][data-theme="titanio"] .grid > .tile.selected { animation: none; }
 html[data-ui="v2"][data-lite="1"][data-theme="titanio"] .grid > .tile:not(.selected) { box-shadow: inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgba(0, 0, 0, .2) !important; }
+html[data-ui="v2"][data-lite="1"][data-theme="titanio"] .grid > .tile { background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .6) 42%, transparent 54%), var(--placa) !important; }
+html[data-ui="v2"][data-lite="1"][data-theme="titanio"] .grid > .tile .num .nline { text-shadow: none; }
 html[data-ui="v2"][data-lite="1"][data-theme="titanio"] .fx-cielo { background: conic-gradient(from 210deg at 50% 32%, #E9EDF2, #B6BDC7 22%, #E3E7EC 42%, #A8B0BB 62%, #E6EAEF 84%, #E9EDF2); }
 </style>
 </head>
@@ -8291,6 +8401,10 @@ function toast(msg, bad){
   }
   function _selectAll(t){
     try{
+      // Solo un campo que YA tiene el foco: select() y setSelectionRange() lo enfocan por su cuenta. Desde los avisos
+      // de touchstart/pointerdown lo enfocaban por código a mitad del toque: sin teclado en el iPhone y, en el
+      // buscador del celular, el modo búsqueda lo movía bajo el dedo antes de soltarlo (había que tocarlo dos veces).
+      if(document.activeElement !== t) return;
       var v = String(t.value || '');
       if(typeof t.select === 'function') t.select();
       if(typeof t.setSelectionRange === 'function') t.setSelectionRange(0, v.length);
@@ -8318,15 +8432,77 @@ function toast(msg, bad){
   }, true);
 })();
 
-
+    // =========================================================
+    // 🛡️ TOQUES SEGUROS: un toque que empezó ANTES de que se viera un cambio de pantalla (se abre el buscador o una
+    // ventana, se cierra la carga, la cuadrícula cambia debajo del dedo…) no se aplica a la pantalla nueva.
+    // En un celular ocupado el vendedor toca otra vez porque no ve respuesta; ese toque se atendía cuando la pantalla
+    // ya había cambiado y caía en otra cosa (una boleta: abría el abono o la boleta digital, o la seleccionaba).
+    // Cada cambio llama _cambioPantalla(); desde que se PINTA la pantalla nueva y durante REACCION ms se ignoran
+    // los clics cuyo toque empezó antes (event.timeStamp es la hora del toque, aunque el clic se atienda tarde).
+    // Los clics hechos por código (isTrusted = false) nunca se bloquean.
+    // =========================================================
+    var toquesSeguros = (function(){
+      var REACCION = 300;           // ms desde que se pinta la pantalla nueva: menos que eso no alcanza para verla y reaccionar
+      var pendiente = false;        // hay un cambio que todavía no se pinta: todo toque es de la pantalla anterior
+      var hasta = 0, hastaGrid = 0; // performance.now() desde el que se aceptan toques (en la cuadrícula puede ser más tarde)
+      var marca = 0, extraPend = 0, abajo = -1;
+      var cuadro = window.requestAnimationFrame ? function(f){ window.requestAnimationFrame(f); } : function(f){ setTimeout(f, 16); };
+      function ahora(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+      // msGrid: margen mayor solo para las boletas (al abrir el buscador quedan justo donde estaba la barra de abajo).
+      function marcar(msGrid){
+        var n = ++marca;
+        pendiente = true;
+        extraPend = Math.max(extraPend, Number(msGrid) || 0);
+        var fijar = function(){
+          if(n !== marca || !pendiente) return;
+          var t = ahora();
+          pendiente = false;
+          hasta = Math.max(hasta, t + REACCION);
+          hastaGrid = Math.max(hastaGrid, hasta, t + extraPend);
+          extraPend = 0;
+        };
+        cuadro(function(){ setTimeout(fijar, 0); });
+        setTimeout(fijar, 1000); // respaldo: sin cuadros (pestaña oculta) no queda bloqueado
+      }
+      // Hora en que empezó el toque de este evento (o -1 si el navegador no da una hora fiable).
+      function inicio(ev){
+        var t = Number(ev && ev.timeStamp);
+        if(!(t > 0) || t > ahora() + 1000) return -1; // sin hora o en otra escala (navegadores antiguos)
+        return (abajo > 0 && t >= abajo && t - abajo < 2000) ? abajo : t;
+      }
+      function viejo(ev){
+        if(!ev || ev.isTrusted === false) return false;
+        if(pendiente) return true;
+        var enGrid = false;
+        try{ var tg = ev.target; enGrid = !!(tg && tg.closest && tg.closest('#grid')); }catch(_e){}
+        var t = inicio(ev);
+        return t >= 0 && t < (enGrid ? hastaGrid : hasta);
+      }
+      function filtrar(ev){
+        if(!viejo(ev)) return;
+        try{ ev.stopImmediatePropagation(); ev.preventDefault(); }catch(_e){}
+      }
+      try{
+        window.addEventListener('pointerdown', function(ev){ if(ev.isPrimary !== false) abajo = Number(ev.timeStamp) || -1; }, { capture: true, passive: true });
+        window.addEventListener('mousedown', filtrar, true); // también evita que un toque viejo enfoque un campo
+        window.addEventListener('click', filtrar, true);
+      }catch(_e){}
+      return { marcar: marcar, viejo: viejo };
+    })();
+    window.__cambioPantalla = toquesSeguros.marcar; // AppV2 y la capa visual avisan sus propios cambios
+    // Declarada (no asignada): se puede llamar desde cualquier parte del código aunque corra antes que lo de arriba.
+    function _cambioPantalla(msGrid){ try{ if(typeof toquesSeguros !== 'undefined' && toquesSeguros) toquesSeguros.marcar(msGrid); }catch(_e){} }
 
     function openModal(html){
       $modal.innerHTML = html;
       $ov.classList.add('show');
+      _cambioPantalla();
     }
     function closeModal(){
-       try{ if($ov && $ov.classList) $ov.classList.remove('show'); }catch(_e){}
+       var habia = false;
+       try{ if($ov && $ov.classList){ habia = $ov.classList.contains('show'); $ov.classList.remove('show'); } }catch(_e){}
        try{ if($modal) $modal.innerHTML = ''; }catch(_e){}
+       if(habia) _cambioPantalla();
      }
 
 
@@ -8573,6 +8749,7 @@ function render45Modal(nums){
       downOnBackdrop = false;
 
       if(e.target !== $ov) return;
+      if(typeof toquesSeguros !== 'undefined' && toquesSeguros && toquesSeguros.viejo(e)) return; // toque hecho antes de ver la ventana: no la cierra
 
       // En móvil: si hay un campo enfocado dentro del modal, no cerrar (teclado/viewport)
       const ae = document.activeElement;
@@ -8775,6 +8952,44 @@ function clearAuthFromLS(){
       return true;
     }
 
+    // Abre una dirección en una pestaña nueva y dice si se abrió (con 'noopener', como arriba, window.open devuelve
+    // null por norma y no se sabe). Llamar dentro del toque, sin esperas antes: si no, el navegador la bloquea.
+    function abrirPestana(url){
+      if(!url) return false;
+      saveUiSnapshot();
+      var win = null;
+      try{ win = window.open(url, '_blank'); }catch(_e){}
+      if(!win) return false;
+      try{ win.opener = null; }catch(_e){} // la página abierta no puede manejar esta
+      return true;
+    }
+
+
+    // ⚡ Logo liviano: los logos de Imgur de las empresas pesan de 0,2 a 1,6 MB (1024×1536) y se ven a 60–100 px; en
+    // un celular modesto con datos tardaban en llegar o no llegaban (se veía el ícono de boleta). Imgur entrega la
+    // misma imagen reducida desde la misma dirección con el sufijo "m" (320 px, 10–22 KB, nítida en pantallas 3×).
+    // Si la reducida fallara, se pone la original una vez.
+    function logoLigero(url){
+      var m = /^(https:\/\/i\.imgur\.com\/[A-Za-z0-9]{5,7})\.(png|jpe?g|gif|webp)$/i.exec(String(url || ''));
+      return m ? (m[1] + 'm.' + m[2]) : String(url || '');
+    }
+    function ponerLogo(img, url){
+      if(!img) return;
+      var ligero = logoLigero(url);
+      if(ligero !== url){
+        img.setAttribute('data-logo-original', url);
+        if(!img._logoRespaldo){
+          img._logoRespaldo = true;
+          img.addEventListener('error', function(){
+            var o = img.getAttribute('data-logo-original');
+            if(o && img.getAttribute('src') !== o && img.getAttribute('src') === logoLigero(o)) img.src = o;
+          });
+        }
+      } else {
+        img.removeAttribute('data-logo-original');
+      }
+      if(img.getAttribute('src') !== ligero) img.src = ligero;
+    }
 
     function setBrand(){
   // 1) Definimos la URL del logo (prioridad: APP.logoUrl)
@@ -8782,11 +8997,9 @@ function clearAuthFromLS(){
 
   // 2) Solo asignamos si hay URL válida
   if(url){
-    if($logo) $logo.src = url;
-    if($loadLogo) $loadLogo.src = url;
-
-    var loginImg = document.getElementById('loginLogoImg');
-    if(loginImg) loginImg.src = url;
+    ponerLogo($logo, url);
+    ponerLogo($loadLogo, url);
+    ponerLogo(document.getElementById('loginLogoImg'), url);
   }
 
   // 3) Configurar nombre de la App
@@ -8825,6 +9038,7 @@ function clearAuthFromLS(){
       $loadingSub.textContent = sub || 'Preparando la información.';
       setLoadingVendorLabel();
 
+      if(!$loading.classList.contains('show')) _cambioPantalla();
       $loading.classList.add('show');
 
       // ✅ en móvil: reengancha SIEMPRE las animaciones
@@ -8832,7 +9046,10 @@ function clearAuthFromLS(){
         kickLoadingAnimations();
       });
     }
-    function hideLoading(){ $loading.classList.remove('show'); }
+    function hideLoading(){
+      if($loading.classList.contains('show')) _cambioPantalla();
+      $loading.classList.remove('show');
+    }
 
     function syncFixedHeights(){
       if(!$hdr || $hdr.style.display === 'none') return;
@@ -8936,7 +9153,8 @@ function clearAuthFromLS(){
          '</div>'
       ].join('');
 
-      container.innerHTML = html;
+      // ⚡ Solo si cambió: reescribirlo igual recreaba sus elementos (y su recálculo de estilos) en cada llamada.
+      if(container._fpvHtml !== html || !container.firstChild){ container.innerHTML = html; container._fpvHtml = html; }
 
       var old = document.getElementById('vendorBar');
       if(old) old.style.display = 'none';
@@ -9078,7 +9296,9 @@ function clearAuthFromLS(){
     }
 
     
-    function filterByQuery(items, q){
+    // sinTope: sin el límite de 500 libres de la cuadrícula (solo para CONTAR: los botones de filtro deben coincidir
+    // con el total del encabezado aunque la cuadrícula dibuje como máximo 500 libres).
+    function filterByQuery(items, q, sinTope){
   var term = String(q).toLowerCase().trim();
 
   var isInRange = function(it) {
@@ -9127,7 +9347,7 @@ function clearAuthFromLS(){
      }
 
      var result = [].concat(selectedItems, occupiedItems);
-     if (freeItems.length > 0) result = result.concat(freeItems.slice(0, 500));
+     if (freeItems.length > 0) result = result.concat(sinTope ? freeItems : freeItems.slice(0, 500));
      result.sort(function(a, b) { return parseInt(a.num, 10) - parseInt(b.num, 10); });
      return result;
   }
@@ -9240,6 +9460,7 @@ function clearAuthFromLS(){
         } else {
             state.rangeFilter = { min: min, max: max };
         }
+        state._verN = 0;
         renderPublicRangeFilters(); 
         renderGrid(true); 
         
@@ -9363,6 +9584,7 @@ function clearAuthFromLS(){
     $cartbar.style.display = 'none'; 
     state.selected.clear(); 
     renderGrid(true);
+    _cambioPantalla(); // 🛡️ otra cuadrícula: un toque anterior no cae en ella
 }
 
 function exitCobroMode() {
@@ -9375,6 +9597,7 @@ function exitCobroMode() {
     $cartbar.style.display = '';
     $grid.style.gridTemplateColumns = '';
     renderGrid(true);
+    _cambioPantalla(); // 🛡️
     toast('Saliste del Modo Cobro', false);
 }
 
@@ -9628,84 +9851,302 @@ function exitCobroMode() {
     }
 }
     
+// ⚡ TOPE DE PANTALLA (2026-12-16). Una vendedora con 2.215 boletas (2.157 vendidas) dejó la app sin responder al
+// desplazar: lo que cuesta crece con el largo de la lista. Ahora la cuadrícula muestra VER_LOTE boletas y un pie
+// «Ver más» agrega otro lote; buscar y los filtros rápidos siguen viendo TODAS. 0 = sin tope.
+var VER_LOTE = 100;
+function _verMasOcultar(){
+  var f = document.getElementById('gridMas');
+  if(f) f.style.display = 'none';
+  if($grid && $grid.classList) $grid.classList.remove('con-mas');
+}
+function _verMasPintar(total, mostradas){
+  try{
+    var f = document.getElementById('gridMas');
+    if(mostradas >= total){ _verMasOcultar(); return; }
+    if(!f){
+      f = document.createElement('div'); f.id = 'gridMas'; f.className = 'grid-mas';
+      f.innerHTML = '<p></p><button type="button">Ver más</button>';
+      $grid.parentNode.insertBefore(f, $grid.nextSibling);
+      f.querySelector('button').addEventListener('click', function(){
+        state._verN = (state._verN || VER_LOTE) + VER_LOTE;
+        try{ if(typeof _cambioPantalla === 'function') _cambioPantalla(); }catch(_e){} // un 2.º toque no debe caer en una boleta nueva
+        renderGrid();
+      });
+    }
+    f.querySelector('p').textContent = 'Mostrando ' + mostradas + ' de ' + total + '. Para ir a una boleta usa el buscador o los filtros.';
+    f.querySelector('button').textContent = 'Ver ' + Math.min(VER_LOTE, total - mostradas) + ' más';
+    f.style.display = '';
+    $grid.classList.add('con-mas');
+  }catch(_e){}
+}
+window.__verReiniciar = function(){ state._verN = 0; }; // al cambiar de filtro rápido, vuelve al primer lote
+
+// =========================================================
+// ⚡ VENTANA DE LA CUADRÍCULA (2026-12-07). Con muchas boletas solo se dibujan las filas que se ven y VG_EXTRA filas
+// arriba y abajo (~50 casillas de ~1.000). Dos huecos (#gridHuecoA arriba, #gridHuecoB abajo) ocupan el alto de las
+// filas no dibujadas: el alto total, la barra de desplazamiento y la posición no cambian. Con ~1.000 casillas en la
+// página cada recálculo de estilos (abrir el buscador o una ventana) revisaba ~6.500 elementos y cada cuadro
+// recalculaba la visibilidad de todas las casillas; con la ventana es ~10 veces menos. Al desplazarse, las casillas
+// que entran salen de la memoria (state._tileEls, con su estado al día) o se crean; las que salen quedan en memoria.
+// Si no se puede medir (cuadrícula oculta, una sola fila) se dibuja todo, como antes. Solo actúa mientras sus huecos
+// estén en la cuadrícula: los modos que la reescriben (eliminar, cobro) no se tocan.
+// =========================================================
+var VG_EXTRA = 6, VG_MIN = 90; // filas de margen; con VG_MIN casillas o menos se dibujan todas
+function _vgHuecos(){
+  var hs = ['gridHuecoA', 'gridHuecoB'].map(function(id){
+    var h = document.getElementById(id);
+    if(!h){ h = document.createElement('div'); h.id = id; h.className = 'grid-hueco'; h.setAttribute('aria-hidden', 'true'); }
+    return h;
+  });
+  return hs;
+}
+function _vgQuitarHuecos(){
+  ['gridHuecoA', 'gridHuecoB'].forEach(function(id){ var h = document.getElementById(id); if(h && h.parentNode) h.parentNode.removeChild(h); });
+  state._vgA = 0; state._vgB = -1; // -1: sin ventana (todas dibujadas)
+  if($grid && $grid.classList) $grid.classList.remove('grid-ventana');
+}
+function _vgActiva(){ var h = document.getElementById('gridHuecoB'); return !!(h && $grid && h.parentNode === $grid && state._vgB >= 0); }
+function _vgTiles(){
+  var out = [], ch = $grid ? $grid.children : [];
+  for(var i = 0; i < ch.length; i++) if(ch[i].classList && ch[i].classList.contains('tile')) out.push(ch[i]);
+  return out;
+}
+// Medidas a partir de las casillas dibujadas: columnas, alto de fila (con el espacio entre filas) y dónde empieza la
+// primera fila en la página. null si no se puede (oculta, una sola fila, entorno sin medidas).
+// Con offsetTop (la maquetación): una casilla que se anima al tocarla (escala) o al aparecer no cambia las medidas,
+// como sí pasaría con getBoundingClientRect. El alto de fila se promedia sobre todas las filas dibujadas.
+function _vgArriba(el){ var y = 0; while(el){ y += el.offsetTop || 0; el = el.offsetParent; } return y; }
+function _vgMedir(){
+  try{
+    var t = _vgTiles();
+    if(t.length < 2 || !(t[0].offsetHeight > 0)) return null;
+    var y0 = t[0].offsetTop, cols = 1;
+    while(cols < t.length && Math.abs(t[cols].offsetTop - y0) < 2) cols++;
+    if(cols >= t.length) return null;
+    var filasMedibles = Math.floor((t.length - 1) / cols); // filas completas después de la primera
+    var fila = (t[filasMedibles * cols].offsetTop - y0) / filasMedibles;
+    if(!(fila > 0)) return null;
+    var gap = parseFloat(getComputedStyle($grid).rowGap); if(!(gap >= 0)) gap = 0;
+    var desde = (state._vgB >= 0) ? (state._vgA || 0) : 0; // índice en la lista de la primera casilla dibujada
+    return { cols: cols, fila: fila, gap: gap, top: _vgArriba(t[0]) - Math.floor(desde / cols) * fila };
+  }catch(_e){ return null; }
+}
+// Índices [a, b) de la lista: filas que tocan la pantalla (en la posición y) ± extra filas.
+function _vgRango(n, g, extra, y){
+  var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+  var filas = Math.ceil(n / g.cols);
+  var maxY = Math.max(0, g.top + filas * g.fila - vh); // si la lista se acortó, el navegador subirá hasta aquí
+  if(y > maxY) y = maxY;
+  var f0 = Math.floor((y - g.top) / g.fila) - extra, f1 = Math.ceil((y + vh - g.top) / g.fila) + extra;
+  f0 = Math.max(0, Math.min(filas, f0)); f1 = Math.max(f0, Math.min(filas, f1));
+  return { a: f0 * g.cols, b: Math.min(n, f1 * g.cols) };
+}
+// Deja en la cuadrícula: hueco de arriba, list[a..b) en orden y hueco de abajo. Reutiliza las casillas de la memoria
+// (revisar = comparar su marcado con el de ahora: la lista cambió), crea de una vez las que faltan y quita las demás.
+function _vgColocar(list, a, b, g, revisar){
+  var fns = state._vgFns, cache = state._tileEls || {};
+  var enDom = {}, t = _vgTiles();
+  for(var i = 0; i < t.length; i++) enDom[t[i].getAttribute('data-num')] = t[i];
+  var els = new Array(b - a), faltan = [], hsF = [];
+  for(var k = a; k < b; k++){
+    var it = list[k], num = String(it.num || ''), el0 = cache[num];
+    if(el0 && !revisar && enDom[num] === el0){ els[k - a] = el0; continue; } // ya estaba y nada cambió
+    var h = fns.tileHtml(it);
+    if(el0 && el0._h === h){ els[k - a] = el0; fns.syncTile(el0, it); }
+    else { faltan.push(k - a); hsF.push(h); }
+  }
+  if(faltan.length){
+    var tpl = document.createElement('template');
+    tpl.innerHTML = hsF.join('');
+    var nuevos = Array.prototype.slice.call(tpl.content.children);
+    for(var j = 0; j < faltan.length; j++){ fns.adopt(nuevos[j], list[a + faltan[j]], hsF[j]); els[faltan[j]] = nuevos[j]; }
+  }
+  var hs = _vgHuecos();
+  var filasA = Math.floor(a / g.cols), filasB = Math.max(0, Math.ceil(list.length / g.cols) - Math.ceil(b / g.cols));
+  hs[0].style.display = filasA ? '' : 'none'; hs[0].style.height = filasA ? Math.max(0, filasA * g.fila - g.gap) + 'px' : '0px';
+  hs[1].style.display = filasB ? '' : 'none'; hs[1].style.height = filasB ? Math.max(0, filasB * g.fila - g.gap) + 'px' : '0px';
+  var orden = [hs[0]].concat(els, [hs[1]]);
+  var cur = $grid.firstChild;
+  for(var m = 0; m < orden.length; m++){
+    if(orden[m] === cur) cur = cur.nextSibling;
+    else $grid.insertBefore(orden[m], cur);
+  }
+  while(cur){ var nx = cur.nextSibling; $grid.removeChild(cur); cur = nx; }
+  state._vgA = a; state._vgB = b; state._vgGeo = g;
+  if(!$grid.classList.contains('grid-ventana')) $grid.classList.add('grid-ventana');
+}
+// Al desplazarse o cambiar el tamaño: si lo visible se acerca al borde de lo dibujado (o se corrió 2 filas), se corre
+// la ventana. Una vez por cuadro.
+var _vgPend = false;
+function _vgActualizar(){
+  _vgPend = false;
+  try{
+    if(state.cobroMode || !state._vgFns || !_vgActiva()) return;
+    var list = state.shown || [], n = list.length;
+    if(n <= VG_MIN) return;
+    var g = _vgMedir(); if(!g) return;
+    var y = window.scrollY || window.pageYOffset || 0;
+    var vis = _vgRango(n, g, 0, y), r = _vgRango(n, g, VG_EXTRA, y);
+    var falta = vis.a < state._vgA || vis.b > state._vgB;
+    var corrida = Math.abs(r.a - state._vgA) >= 2 * g.cols || Math.abs(r.b - state._vgB) >= 2 * g.cols;
+    if(falta || corrida || g.cols !== (state._vgGeo || {}).cols) _vgColocar(list, r.a, r.b, g, false);
+  }catch(_e){}
+}
+function _vgAlMover(){ if(_vgPend) return; _vgPend = true; (window.requestAnimationFrame || setTimeout)(_vgActualizar); }
+// En los ratos libres se preparan (fuera de la página) las casillas que aún no existen, empezando por las de debajo de
+// la pantalla: al desplazarse solo se mueven, sin crearlas en ese cuadro. Pocas por turno y se cancela si la lista
+// cambia (otra búsqueda): nunca compite con un toque. Las preparadas quedan al día con syncTile como las demás.
+var _vgPrepTok = 0, _vgPrepT = null;
+function _vgPreparar(){
+  if(_vgPrepT) clearTimeout(_vgPrepT);
+  var tok = ++_vgPrepTok;
+  _vgPrepT = setTimeout(function(){
+    _vgPrepT = null;
+    var libre = window.requestIdleCallback ? function(f){ window.requestIdleCallback(f, { timeout: 1500 }); }
+      : function(f){ setTimeout(function(){ f({ timeRemaining: function(){ return 6; } }); }, 40); };
+    var list = state.shown || [], orden = [], k;
+    for(k = state._vgB; k < list.length; k++) orden.push(k);           // primero lo de abajo (hacia donde se suele ir)
+    for(k = Math.min(state._vgA, list.length) - 1; k >= 0; k--) orden.push(k);
+    var i = 0;
+    var paso = function(plazo){
+      try{
+        if(tok !== _vgPrepTok || list !== state.shown || !state._vgFns || !_vgActiva()) return;
+        var cache = state._tileEls || {}, fns = state._vgFns, hs = [], its = [];
+        while(i < orden.length && hs.length < 24 && (hs.length < 4 || plazo.timeRemaining() > 3)){
+          var it = list[orden[i++]];
+          if(it && !cache[String(it.num || '')]){ hs.push(fns.tileHtml(it)); its.push(it); }
+        }
+        if(hs.length){
+          var tpl = document.createElement('template');
+          tpl.innerHTML = hs.join('');
+          var nuevos = Array.prototype.slice.call(tpl.content.children);
+          for(var j = 0; j < nuevos.length; j++) fns.adopt(nuevos[j], its[j], hs[j]);
+        }
+        if(i < orden.length) libre(paso);
+      }catch(_e){}
+    };
+    libre(paso);
+  }, 600); // después de que el vendedor deja de escribir o de tocar
+}
+try{
+  window.addEventListener('scroll', _vgAlMover, { passive: true });
+  window.addEventListener('resize', _vgAlMover, { passive: true });
+}catch(_e){}
+
+// 🛡️ Boletas a la vista (índice de la primera y sus números), para saber si un cambio de la lista las mueve bajo el
+// dedo (ver toquesSeguros). Búsqueda binaria sobre las casillas: ~10 lecturas de posición, sin recorrer las ~1.000.
+function _visiblesGrid(){
+  try{
+    var todos = $grid ? $grid.children : [], hijos = [];
+    for(var c = 0; c < todos.length; c++) if(todos[c].classList && todos[c].classList.contains('tile')) hijos.push(todos[c]); // sin los huecos
+    var n = hijos.length;
+    if(!n) return null;
+    var base0 = (typeof state !== 'undefined' && state && state._vgB >= 0) ? (state._vgA || 0) : 0; // ventana: índice en la lista
+    var alto = window.innerHeight || document.documentElement.clientHeight || 0;
+    var lo = 0, hi = n - 1, pri = -1;
+    while(lo <= hi){ var mid = (lo + hi) >> 1; if(hijos[mid].getBoundingClientRect().bottom > 0){ pri = mid; hi = mid - 1; } else lo = mid + 1; }
+    if(pri < 0) return null;
+    var nums = [];
+    for(var i = pri; i < n && nums.length < 60; i++){
+      if(hijos[i].getBoundingClientRect().top >= alto) break;
+      nums.push(String(hijos[i].getAttribute('data-num') || ''));
+    }
+    return nums.length ? { desde: base0 + pri, nums: nums } : null;
+  }catch(_e){ return null; }
+}
+
 function renderGrid(forceRebuild){
   if(window.__busqueda) window.__busqueda.revisar(); // 🔎 sin texto ni foco, el modo búsqueda termina
-  if(state.cobroMode) { renderCobroGrid(); return; }
+  if(state.cobroMode) { if(typeof _verMasOcultar === 'function') _verMasOcultar(); renderCobroGrid(); return; }
   var q = String($q.value || '').trim();
   state.shown = filterByQuery(state.items, q);
   if(typeof window.__filtroV2 === 'function') state.shown = window.__filtroV2(state.shown, q); // filtros rápidos (v2)
 
-  updateSearchCounter(q, state.shown.length);
+  // ⚡ Tope de pantalla (VER_LOTE): con miles de boletas (2.215 en una empresa real) solo se dibuja el primer lote y
+  // «Ver más» agrega otro. Para ir a una boleta están el buscador y los filtros, que ven TODAS. Todo lo que crece con
+  // la lista (maquetación, memoria de casillas, firma de la lista, largo del desplazamiento) queda acotado.
+  var totalLista = state.shown.length;
+  var lote = (typeof VER_LOTE !== 'undefined') ? VER_LOTE : 0;
+  if(lote){
+    if(q !== state._verQ){ state._verQ = q; state._verN = 0; } // otra búsqueda: vuelve al primer lote
+    var tope = state._verN || lote;
+    if(totalLista > tope) state.shown = state.shown.slice(0, tope);
+    if(typeof _verMasPintar === 'function') _verMasPintar(totalLista, state.shown.length);
+  }
+
+  updateSearchCounter(q, totalLista);
 
   var key = q + '|' + state.shown.map(function(it){ return String(it && it.num || ''); }).join(',');
 
-  // 1. Actualización ligera (sin parpadeos)
+  // Estado visual de una boleta (clase, etiqueta y firma). La firma resume TODO lo que se ve de la casilla.
+  var tileState = function(it, sel){
+    var isFree = isItemFree(it);
+    var isPartial = !!it.isPartiallyOccupied; // ✅ Bandera Parcial
+    var ab = Number(it.abonoTotal || 0) || 0;
+    var hasAb = (!isFree && ab > 0);
+    var saldo = (it.saldo != null) ? Number(it.saldo) : NaN;
+    var isCancelled = !!(it.isCancelled === true || it.isCancelled === 1 || it.isCancelled === '1') || (!isFree && !isNaN(saldo) && saldo <= 0);
+    // ✅ INYECCIÓN DE ESTILO VIOLETA SI ES PARCIAL
+    var clsState = isCancelled ? 'cancelled' : (isPartial ? 'partial-busy' : (isFree ? (it.isOwner ? 'free' : 'free-global') : (hasAb ? 'takenPay' : 'taken0')));
+    var badge = isCancelled ? 'CANCELADA' : (isPartial ? 'CEDIBLE' : (isFree ? (it.isOwner ? 'LIBRE' : 'LIBRE ✨') : (hasAb ? 'ABONADA' : 'OCUPADA')));
+    var saldoAttr = String((it.saldo != null) ? it.saldo : '');
+    return { isFree: isFree, isPartial: isPartial, ab: ab, hasAb: hasAb, saldo: saldo, isCancelled: isCancelled, clsState: clsState, badge: badge, saldoAttr: saldoAttr,
+      // ⚡ Fase 4: firma del estado visual; si no cambió, NO se toca el DOM (antes: 10.000 escrituras por toque).
+      sig: clsState + '|' + (sel ? 1 : 0) + '|' + (isFree ? 1 : 0) + '|' + ab + '|' + saldoAttr + '|' + badge + '|' + (it.hermano || '') };
+  };
+  // Pone una casilla ya creada al día. Solo escribe en el DOM si su firma cambió.
+  var syncTile = function(tile, it){
+    var num = String(it.num || '');
+    var sel = state.selected.has(num);
+    var st = tileState(it, sel);
+    if(tile._sig === st.sig) return;
+    var prevHerm = tile._herm;
+    tile._sig = st.sig;
+
+    tile.className = 'tile ' + st.clsState + (sel ? ' selected' : '');
+    tile.setAttribute('data-free', st.isFree ? '1' : '0');
+    tile.setAttribute('data-ab', String(st.ab || 0));
+    tile.setAttribute('data-saldo', st.saldoAttr);
+
+    var badgeEl = tile.querySelector('.badge');
+    if(badgeEl && badgeEl.textContent !== st.badge) badgeEl.textContent = st.badge;
+
+    if(prevHerm !== (it.hermano || '')){
+      tile._herm = it.hermano || '';
+      var numEl = tile.querySelector('.num');
+      if(numEl) numEl.innerHTML = renderNumLines(num, it.hermano);
+    }
+  };
+
+  // 1. Misma lista: actualización ligera (sin parpadeos)
   if(!forceRebuild && state._gridKey === key && state._tileEls){
     for(var i=0;i<state.shown.length;i++){
-      var it = state.shown[i] || {};
-      var num = String(it.num || '');
-      var tile = state._tileEls[num];
-      if(!tile) continue;
-
-      var isFree = isItemFree(it);
-      var sel = state.selected.has(num);
-      var isPartial = !!it.isPartiallyOccupied; // ✅ Bandera Parcial
-
-      var ab = Number(it.abonoTotal || 0) || 0;
-      var hasAb = (!isFree && ab > 0);
-
-      var saldo = (it && it.saldo != null) ? Number(it.saldo) : NaN;
-      var isCancelled = !!(it && (it.isCancelled === true || it.isCancelled === 1 || it.isCancelled === '1')) || (!isFree && !isNaN(saldo) && saldo <= 0);
-
-      // ✅ INYECCIÓN DE ESTILO VIOLETA SI ES PARCIAL
-      var clsState = isCancelled ? 'cancelled' : (isPartial ? 'partial-busy' : (isFree ? (it.isOwner ? 'free' : 'free-global') : (hasAb ? 'takenPay' : 'taken0')));
-      var badgeTxt = isCancelled ? 'CANCELADA' : (isPartial ? 'CEDIBLE' : (isFree ? (it.isOwner ? 'LIBRE' : 'LIBRE ✨') : (hasAb ? 'ABONADA' : 'OCUPADA')));
-      var saldoAttr = String((it && it.saldo != null) ? it.saldo : '');
-      // ⚡ Fase 4: firma del estado visual; si no cambió, NO se toca el DOM (antes: 10.000 escrituras por toque).
-      var sig = clsState + '|' + (sel ? 1 : 0) + '|' + (isFree ? 1 : 0) + '|' + ab + '|' + saldoAttr + '|' + badgeTxt + '|' + (it.hermano || '');
-      if(tile._sig === sig) continue;
-      var prevHerm = tile._herm;
-      tile._sig = sig;
-
-      tile.className = 'tile ' + clsState + (sel ? ' selected' : '');
-      tile.setAttribute('data-free', isFree ? '1' : '0');
-      tile.setAttribute('data-ab', String(ab || 0));
-      tile.setAttribute('data-saldo', saldoAttr);
-
-      var badgeEl = tile.querySelector('.badge');
-      if(badgeEl && badgeEl.textContent !== badgeTxt) badgeEl.textContent = badgeTxt;
-
-      if(prevHerm !== (it.hermano || '')){
-        tile._herm = it.hermano || '';
-        var numEl = tile.querySelector('.num');
-        if(numEl) numEl.innerHTML = renderNumLines(num, it.hermano);
-      }
+      var itL = state.shown[i] || {};
+      var tileL = state._tileEls[String(itL.num || '')];
+      if(tileL) syncTile(tileL, itL);
     }
     return;
   }
 
-  // 2. Reconstrucción completa del DOM
-  // ⚡ Fase 4: se pinta primero lo visible (bloque inicial) y el resto en bloques por cuadro de animación;
-  // los toques se atienden con UN solo escuchador en la cuadrícula (antes: 8 por casilla = ~80.000).
+  // 2. Lista distinta (otra búsqueda, una selección que corre la ventana de 500 libres, una venta…).
+  // ⚡ Las casillas ya creadas se REUTILIZAN: state._tileEls guarda también las que salieron de la vista, y solo se
+  // crean las que faltan, se mueven las que cambian de lugar y se quitan las que sobran. Antes se recreaban TODAS
+  // (~1.000 en una empresa real) cada vez que la lista cambiaba, también al tocar UNA boleta libre: era el freno al
+  // elegir y al buscar en los celulares modestos. Una casilla se reutiliza solo si su marcado es idéntico al que
+  // tendría nueva (mismo estado, botones y número); si no, se crea de nuevo, como antes.
+  // Los toques se atienden con UN solo escuchador en la cuadrícula (antes: 8 por casilla = ~80.000).
+  var _vis = (typeof _visiblesGrid === 'function') ? _visiblesGrid() : null; // 🛡️ lo que el vendedor ve ANTES de mover nada
   state._gridKey = key;
-  state._tileEls = {};
   setupGridDelegation();
   var buildToken = (state._buildToken = (state._buildToken || 0) + 1);
+  if(forceRebuild || !state._tileEls || (state._tileN || 0) > 4000){ state._tileEls = {}; state._tileN = 0; }
+  var cache = state._tileEls;
+  // Marcado de una casilla SIN la selección (la selección es solo una clase, la pone syncTile/adopt).
   var tileHtml = function(it){
-    var isFree = isItemFree(it);
-    var sel = state.selected.has(it.num);
-    var isPartial = !!it.isPartiallyOccupied; // ✅ Bandera Parcial
-
-    var ab = Number(it && it.abonoTotal || 0) || 0;
-    var hasAb = (!isFree && ab > 0);
-
-    var saldo = (it && it.saldo != null) ? Number(it.saldo) : NaN;
-    var isCancelled = !!(it && (it.isCancelled === true || it.isCancelled === 1 || it.isCancelled === '1')) || (!isFree && !isNaN(saldo) && saldo <= 0);
-
-    // ✅ ASIGNACIÓN DE CLASE Y BADGE
-    var clsState = isCancelled ? 'cancelled' : (isPartial ? 'partial-busy' : (isFree ? (it.isOwner ? 'free' : 'free-global') : (hasAb ? 'takenPay' : 'taken0')));
-    var cls = 'tile ' + clsState + (sel ? ' selected' : '');
-    var badge = isCancelled ? 'CANCELADA' : (isPartial ? 'CEDIBLE' : (isFree ? (it.isOwner ? 'LIBRE' : 'LIBRE ✨') : (hasAb ? 'ABONADA' : 'OCUPADA')));
+    var st = tileState(it, false);
+    var cls = 'tile ' + st.clsState;
+    var isFree = st.isFree, isPartial = st.isPartial, ab = st.ab, saldo = st.saldo;
 
     // ✅ INYECTAR BOTÓN "i" SOLO SI ES PARCIAL Y EL INTERRUPTOR ESTÁ EN "SI"
     var infoBtnHtml = (state.canCederApp && isPartial) ? '<div class="info-claim-btn" title="Ver información / Reclamar" onclick="event.stopPropagation(); openClaimInfoModal(\'' + escapeAttr(it.num) + '\', \'' + escapeAttr(it.vendedorActual) + '\');">i</div>' : '';
@@ -9715,12 +10156,12 @@ function renderGrid(forceRebuild){
 
     var abHtml = '';
     var negSaldoHtml = '';
-    if(isCancelled && !isNaN(saldo) && saldo < 0){
+    if(st.isCancelled && !isNaN(saldo) && saldo < 0){
       var sTxt = formatMilesDotsFromDigits(String(Math.abs(Math.round(saldo))));
       negSaldoHtml = '<div class="negSaldo">-$ ' + escapeHtml(sTxt) + '</div>';
     }
 
-    if(!isCancelled && hasAb){
+    if(!st.isCancelled && st.hasAb){
       var abTxt = formatMilesDotsFromDigits(String(Math.round(ab)));
       abHtml = '<div class="abBubble" title="Abonos acumulados">$ ' + escapeHtml(abTxt) + '</div>';
     }
@@ -9730,7 +10171,7 @@ function renderGrid(forceRebuild){
         ' data-num="' + escapeAttr(it.num) + '"' +
         ' data-free="' + (isFree ? '1' : '0') + '"' +
         ' data-ab="' + escapeAttr(String(ab || 0)) + '"' +
-        ' data-saldo="' + escapeAttr(String((it && it.saldo != null) ? it.saldo : '')) + '"' +
+        ' data-saldo="' + escapeAttr(st.saldoAttr) + '"' +
       '>' +
         '<div class="selMark" aria-hidden="true">✓</div>' +
         infoBtnHtml + // Botón "i" para reclamar (derecha)
@@ -9738,34 +10179,124 @@ function renderGrid(forceRebuild){
         abHtml +
         negSaldoHtml +
         '<div class="num">' + renderNumLines(it.num, it.hermano) + '</div>' +
-        '<div class="badge">' + badge + '</div>' +
+        '<div class="badge">' + st.badge + '</div>' +
       '</button>';
   };
+  // Casilla recién creada: queda en la memoria de casillas con su marcado, su firma y la selección.
+  var adopt = function(el, it, h){
+    var num = String(it.num || '');
+    var sel = state.selected.has(num);
+    if(!cache[num]) state._tileN = (state._tileN || 0) + 1;
+    cache[num] = el;
+    el._h = h;
+    el._herm = it.hermano || '';
+    el._sig = tileState(it, sel).sig;
+    if(sel) el.classList.add('selected');
+  };
   var list = state.shown;
-  var indexTiles = function(){
-    var tiles = $grid.children;
-    for(var i=0;i<tiles.length;i++){
-      var t = tiles[i];
-      if(t._indexed) continue;
-      t._indexed = true;
-      t._herm = (itemByNum(t.getAttribute('data-num')) || {}).hermano || '';
-      var n = t.getAttribute('data-num') || '';
-      if(n) state._tileEls[String(n)] = t;
+  // 🛡️ Si cambió alguna boleta de las que estaban a la vista, un toque que empezó antes no debe caer en la nueva.
+  var _avisarVisibles = function(){
+    try{
+      if(typeof _cambioPantalla !== 'function') return;
+      if(!_vis){ if(list.length) _cambioPantalla(); return; }
+      for(var v=0; v<_vis.nums.length; v++){
+        var itV = list[_vis.desde + v];
+        if(!itV || String(itV.num || '') !== _vis.nums[v]){ _cambioPantalla(); return; }
+      }
+    }catch(_e){}
+  };
+  var bases = new Array(list.length); // marcado de cada casilla, calculado solo cuando hace falta
+  var base = function(i){ return bases[i] !== undefined ? bases[i] : (bases[i] = tileHtml(list[i])); };
+
+  // Deja en la cuadrícula exactamente las casillas list[0..hasta), en orden: reutiliza las que existen (con su
+  // marcado idéntico), crea de una vez las que faltan y quita las que sobran.
+  var acomodar = function(hasta){
+    var els = new Array(hasta), faltan = [], hsF = [];
+    for(var a=0;a<hasta;a++){
+      var el0 = cache[String(list[a].num || '')];
+      if(el0 && el0._h === base(a)){ els[a] = el0; syncTile(el0, list[a]); }
+      else { faltan.push(a); hsF.push(base(a)); }
     }
+    if(faltan.length){
+      var tpl = document.createElement('template');
+      tpl.innerHTML = hsF.join('');
+      var nuevos = Array.prototype.slice.call(tpl.content.children);
+      for(var b=0;b<faltan.length;b++){ adopt(nuevos[b], list[faltan[b]], hsF[b]); els[faltan[b]] = nuevos[b]; }
+    }
+    var cur = $grid.firstChild;
+    for(var m=0;m<els.length;m++){
+      if(els[m] === cur) cur = cur.nextSibling;
+      else $grid.insertBefore(els[m], cur);
+    }
+    while(cur){ var nx = cur.nextSibling; $grid.removeChild(cur); cur = nx; }
   };
-  var FIRST = 240, STEP = 900;
-  $grid.innerHTML = list.slice(0, FIRST).map(tileHtml).join('');
-  indexTiles();
-  var pos = FIRST;
-  var pump = function(){
-    if(buildToken !== state._buildToken) return; // otra reconstrucción tomó el relevo
-    if(pos >= list.length) return;
-    $grid.insertAdjacentHTML('beforeend', list.slice(pos, pos + STEP).map(tileHtml).join(''));
-    pos += STEP;
-    indexTiles();
+
+  // ⚡ VENTANA (ver _vgColocar): con muchas boletas solo se dibujan las que se ven. Las funciones de marcado quedan
+  // guardadas para cuando el vendedor se desplace. Sin medidas posibles se sigue por los caminos de siempre.
+  state._vgFns = { tileHtml: tileHtml, adopt: adopt, syncTile: syncTile };
+  if(typeof _vgMedir === 'function' && list.length > VG_MIN){
+    var yAntes = window.scrollY || window.pageYOffset || 0;
+    var confirmar = forceRebuild || !(state._vgB >= 0); // medidas de otro modo o primera vez: se confirman después
+    var g = _vgMedir();
+    var provisional = !g;
+    if(!g){ _vgQuitarHuecos(); acomodar(Math.min(list.length, 60)); g = _vgMedir(); } // nada que medir: un comienzo y medir
+    if(g){
+      var rg = _vgRango(list.length, g, VG_EXTRA, yAntes);
+      _vgColocar(list, rg.a, rg.b, g, true);
+      // Las medidas salieron de las casillas anteriores (otro modo o tamaño): se confirman con las nuevas.
+      var g2 = confirmar ? _vgMedir() : null;
+      if(g2 && (g2.cols !== g.cols || Math.abs(g2.fila - g.fila) > 1)){ rg = _vgRango(list.length, g2, VG_EXTRA, yAntes); _vgColocar(list, rg.a, rg.b, g2, false); }
+      // El comienzo provisional pudo acortar la página un instante (y subir el desplazamiento): vuelve a su lugar. En el
+      // caso normal no se lee scrollY aquí: leerlo tras mover casillas obliga a maquetar en este mismo instante.
+      if(provisional && (window.scrollY || window.pageYOffset || 0) !== yAntes){ try{ window.scrollTo(0, yAntes); }catch(_e){} }
+      _avisarVisibles();
+      _vgPreparar();
+      return;
+    }
+  }
+  if(typeof _vgQuitarHuecos === 'function') _vgQuitarHuecos();
+
+  // 2a. Buscando: primero lo que cabe en la pantalla (60 ≈ dos pantallas de un celular) y el resto cuando el
+  // vendedor deja de escribir (si escribe otra letra, ese resto ya no se dibuja). Antes cada tecla dibujaba hasta
+  // 500 casillas que nadie alcanzaba a ver: era el freno al buscar en los celulares modestos.
+  if(q && list.length > 60){
+    acomodar(60);
+    _avisarVisibles();
+    setTimeout(function(){ if(buildToken === state._buildToken) acomodar(list.length); }, 350);
+    return;
+  }
+
+  var reuse = 0;
+  for(var r=0;r<list.length;r++){ var c0 = cache[String(list[r].num || '')]; if(c0 && c0._h === base(r)) reuse++; }
+
+  if(!list.length || reuse < list.length * 0.5){
+    // 2b. Casi todo es nuevo (primera carga): se pinta primero lo visible (bloque inicial) y el resto en bloques
+    // por cuadro de animación.
+    var put = function(from, to, first){
+      var hs = [];
+      for(var h=from; h<Math.min(to, list.length); h++) hs.push(base(h));
+      if(first) $grid.innerHTML = hs.join(''); else $grid.insertAdjacentHTML('beforeend', hs.join(''));
+      var kids = $grid.children, k0 = kids.length - hs.length;
+      for(var k=0;k<hs.length;k++) adopt(kids[k0 + k], list[from + k], hs[k]);
+    };
+    var FIRST = 240, STEP = 900;
+    put(0, FIRST, true);
+    _avisarVisibles();
+    var pos = FIRST;
+    var pump = function(){
+      if(buildToken !== state._buildToken) return; // otra reconstrucción tomó el relevo
+      if(pos >= list.length) return;
+      put(pos, pos + STEP, false);
+      pos += STEP;
+      if(pos < list.length) (window.requestAnimationFrame || setTimeout)(pump);
+    };
     if(pos < list.length) (window.requestAnimationFrame || setTimeout)(pump);
-  };
-  if(pos < list.length) (window.requestAnimationFrame || setTimeout)(pump);
+    return;
+  }
+
+  // 2c. La mayoría ya existe (tocar una boleta, borrar la búsqueda, una venta): todo de una vez, reutilizando.
+  acomodar(list.length);
+  _avisarVisibles();
 }
 
 // ⚡ Fase 4: delegación de eventos de las casillas (mismo comportamiento que setupTileTap, un solo escuchador).
@@ -9963,8 +10494,9 @@ function setupGridDelegation(){
    - Textarea legible y diseño limpio.
    ========================================================= */
 /* =========================================================
-   ✅ MODAL BOLETAS MASIVAS (DIRECTO A WHATSAPP)
-   - Corrección: Abre WhatsApp directo sin pasar por menú de Windows.
+   ✅ MODAL BOLETAS DIGITALES (tras registrar y en B-Digitales)
+   - Botón "Enviar": una boleta → abre directo su enlace (visor de Notificaciones!AV2); varias → WhatsApp con el
+     mensaje completo (cada boleta con su enlace).
    ========================================================= */
 function showModalBoletasDigitales(bundle){
   // bundle trae: { items, message, waUrl, phone, ... }
@@ -9974,9 +10506,10 @@ function showModalBoletasDigitales(bundle){
   // Datos de Contexto
   var empresa = (typeof APP !== 'undefined' && APP.appName) ? APP.appName : 'Sorteos';
   var vendedor = (state.vendor && state.vendor.name) ? state.vendor.name : 'Vendedor';
-  
-  // URL directa de WhatsApp calculada por el servidor
-  var directWaUrl = String(bundle.waUrl || '').trim();
+
+  // Enlaces de las boletas (los arma el servidor con la URL de Notificaciones!AV2)
+  var links = items.map(function(it){ return String((it && it.url) || '').trim(); })
+                   .filter(function(u){ return /^https?:\/\//i.test(u); });
 
   // 1. CONSTRUCCIÓN DEL MENSAJE (Visual para el Textarea)
   // Nota: Usamos el que viene del servidor si existe, sino lo reconstruimos.
@@ -10002,6 +10535,20 @@ function showModalBoletasDigitales(bundle){
       msgLines.push("¡Mucha suerte! 🍀");
       fullMessage = msgLines.join("\n");
   }
+
+  // "Enviar": una boleta → abre su enlace; varias → WhatsApp directo al cliente con el mensaje completo (cada boleta
+  // con su enlace; sin teléfono, WhatsApp deja elegir el contacto). Sin enlaces válidos no hay nada que enviar.
+  // Notificaciones!B11 = "No" (APP.enviarTexto): también con una boleta se envía el mensaje por WhatsApp.
+  // B11 distinto de "No" y varias boletas con enlace corto del servidor (bundle.urlVarias, ?b=): abre UNA página del
+  // visor con todas, como con una sola. Sin enlace corto (apagado o servidor anterior): WhatsApp, como siempre.
+  var soloTexto = (typeof APP !== 'undefined' && APP && APP.enviarTexto === true);
+  var urlVarias = String(bundle.urlVarias || '').trim();
+  var paginaVarias = links.length > 1 && !soloTexto && /^https?:\/\//i.test(urlVarias);
+  var varias = !paginaVarias && (links.length > 1 || soloTexto); // true = se envía el mensaje de texto
+  var enviarA = !links.length ? ''
+    : paginaVarias ? urlVarias
+    : varias ? (String(bundle.waUrl || '').trim() || ('https://wa.me/?text=' + encodeURIComponent(fullMessage)))
+    : links[0];
 
   // Título de la ventana
   var title = items.length === 1 
@@ -10037,8 +10584,8 @@ function showModalBoletasDigitales(bundle){
     '<div class="mfooter">',
       '<div class="bo-actions">',
         '<button id="bdm_copy" style="background:#F1F5F9; color:#475569;">📋 Copiar Todo</button>',
-        // Deshabilitamos el botón si no hay URL de WhatsApp válida
-        '<button id="bdm_share" class="btn primary" ' + (directWaUrl ? '' : 'disabled style="opacity:0.5"') + '>📲 Compartir WA</button>',
+        // Deshabilitado si no hay enlace de boleta válido
+        '<button id="bdm_share" class="btn primary" ' + (enviarA ? '' : 'disabled style="opacity:0.5"') + '>📲 Enviar</button>',
       '</div>',
     '</div>'
   ].join('');
@@ -10075,30 +10622,18 @@ function showModalBoletasDigitales(bundle){
       });
     }
 
-    // BOTÓN WHATSAPP (CORREGIDO: Directo sin navigator.share)
+    // BOTÓN ENVIAR (ver enviarA): se abre dentro del mismo toque (después el navegador lo bloquearía) y la ventana
+    // se cierra. Si el navegador lo bloquea, se copia el enlace (o el mensaje, con varias) para pegarlo a mano; el
+    // aviso va en el botón (toast() está desactivado en la página).
     var $share = el('bdm_share');
     if($share){
       $share.addEventListener('click', function(){
-        
-        // Validación de URL
-        if(!directWaUrl){
-            toast('No hay número de WhatsApp registrado.', true);
-            return;
-        }
-
-        // Anti doble-click
-        if($share.dataset.busy === '1') return;
-        $share.dataset.busy = '1';
-
-        // ACCIÓN DIRECTA
-        openWhatsAppSafe(directWaUrl);
-        toast('Abriendo WhatsApp...', false);
-
-        // Cerrar modal automáticamente
-        setTimeout(function(){
-            closeModal();
-            $share.dataset.busy = '0';
-        }, 1500);
+        if(!enviarA) return;
+        if(abrirPestana(enviarA)){ closeModal(); return; }
+        copyTextToClipboard(varias ? fullMessage : enviarA).then(function(ok){
+          $share.textContent = !ok ? (varias ? 'Copia el mensaje' : 'Copia el enlace') : (varias ? 'Mensaje copiado ✅' : 'Enlace copiado ✅');
+          setTimeout(function(){ $share.textContent = '📲 Enviar'; }, 2000);
+        });
       });
     }
   })();
@@ -11938,9 +12473,10 @@ async function generarLinkBoletaDigital(num){
     // Nombre de la App (Empresa)
     var empresa = (typeof APP !== 'undefined' && APP.appName) ? APP.appName : 'Nuestra Empresa';
 
-    // ✅ EXTRAEMOS LA URL CON TELÉFONO QUE VIENE DEL SERVIDOR
-    // El backend (api_generarLinkBoleta) ya devuelve res.whatsapp.waUrl con el número incluido.
-    var serverWaUrl = (res.whatsapp && res.whatsapp.waUrl) ? res.whatsapp.waUrl : '';
+    // "Enviar" abre directo el enlace de la boleta (como al registrar una sola); sin enlace válido queda deshabilitado.
+    // Notificaciones!B11 = "No" (APP.enviarTexto): en vez de la boleta, WhatsApp directo al cliente con el mensaje.
+    var enlaceOk = /^https?:\/\//i.test(link);
+    var soloTexto = (typeof APP !== 'undefined' && APP && APP.enviarTexto === true);
 
     // 4. CONSTRUCCIÓN DEL MENSAJE PREMIUM
     
@@ -11989,7 +12525,7 @@ var fullMessage = (
       '<div class="mfooter">',
         '<div class="bo-actions">',
           '<button id="lk_copy" style="background:#F1F5F9; color:#475569;">📋 Copiar</button>',
-          '<button id="lk_wa" class="btn primary">📲 Enviar WA</button>',
+          '<button id="lk_wa" class="btn primary" ' + (enlaceOk ? '' : 'disabled style="opacity:0.5"') + '>📲 Enviar</button>',
         '</div>',
       '</div>'
     ].join('');
@@ -12023,24 +12559,19 @@ var fullMessage = (
         });
       }
 
-      // --- BOTÓN WHATSAPP (CORREGIDO) ---
+      // --- BOTÓN ENVIAR: abre el enlace de la boleta en una pestaña nueva, en el mismo toque, y cierra ---
+      // Si el navegador lo bloquea: copia el enlace y lo dice en el botón (toast() está desactivado).
       var $wa = el('lk_wa');
       if($wa){
         $wa.addEventListener('click', function(){
-          if($wa.dataset.busy === '1') return;
-          $wa.dataset.busy = '1';
-          
-          // 🔴 CORRECCIÓN AQUÍ:
-          // Antes creabas una URL genérica ignorando el teléfono.
-          // Ahora usamos 'serverWaUrl' si existe (tiene el teléfono), o fallback a genérico.
-          var finalWaUrl = serverWaUrl || ("https://wa.me/?text=" + encodeURIComponent(fullMessage));
-          
-          openWhatsAppSafe(finalWaUrl);
-          
-          setTimeout(function(){
-             closeModal();
-             $wa.dataset.busy = '0';
-          }, 1500);
+          if(!enlaceOk) return;
+          var destino = !soloTexto ? link
+            : ((res.whatsapp && String(res.whatsapp.waUrl || '').trim()) || ('https://wa.me/?text=' + encodeURIComponent(fullMessage)));
+          if(abrirPestana(destino)){ closeModal(); return; }
+          copyTextToClipboard(soloTexto ? fullMessage : link).then(function(ok){
+            $wa.textContent = !ok ? (soloTexto ? 'Copia el mensaje' : 'Copia el enlace') : (soloTexto ? 'Mensaje copiado ✅' : 'Enlace copiado ✅');
+            setTimeout(function(){ $wa.textContent = '📲 Enviar'; }, 2000);
+          });
         });
       }
     })();
@@ -12323,6 +12854,9 @@ var fullMessage = (
         raiz.classList.toggle('modo-busqueda', on);
         void document.body.offsetHeight;
         requestAnimationFrame(function(){ raiz.classList.remove('busq-cambio'); });
+        // 🛡️ La barra de abajo desaparece y las boletas quedan bajo el dedo: un segundo toque no las toca.
+        // Al abrir, 0,7 s sin tocar boletas: nadie abre el buscador para tocar una boleta en ese instante.
+        if(typeof _cambioPantalla === 'function') _cambioPantalla(on ? 700 : 0);
       }
       function entrar(){
         if(activo || !celular.matches || $hdr.style.display === 'none') return;
@@ -12723,7 +13257,8 @@ function exitEliminarMode() {
 const originalRenderGrid = renderGrid;
 renderGrid = function(forceRebuild) {
     if (state.eliminarMode) {
-        renderEliminarGrid(); 
+        _verMasOcultar();
+        renderEliminarGrid();
         return; 
     }
     // Si no está en modo eliminar, llama a la lógica original
@@ -13265,7 +13800,9 @@ function showPremiumClaimSuccess(numBoleta) {
     var img = $(id);
     if (!img) return;
     function cambiar() { if (img.getAttribute('src') !== BOLETA) { img.setAttribute('src', BOLETA); img.classList.add('fx-sin-logo'); } }
-    img.addEventListener('error', cambiar);
+    // Después de los demás escuchadores: si la app ya puso otra imagen (el logo original cuando falla el reducido,
+    // ver ponerLogo en src/Index.html), esa está cargando y no se reemplaza.
+    img.addEventListener('error', function () { despues(function () { if (img.complete && img.naturalWidth === 0) cambiar(); }, 0); });
     img.addEventListener('load', function () { if (img.getAttribute('src') !== BOLETA) img.classList.remove('fx-sin-logo'); });
     if (!img.getAttribute('src') || (img.complete && img.naturalWidth === 0)) cambiar();
   });
